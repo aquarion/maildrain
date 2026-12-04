@@ -1,0 +1,24 @@
+# Claude Code review of pull requests when they are marked ready for review.
+#
+# Uses the shared istic workflow, which authenticates with workload identity
+# federation (the job's GitHub OIDC token, hence id-token: write), so no
+# Anthropic secret is needed. Draft PRs are skipped; Dependabot PRs open as
+# non-drafts, so they aren't reviewed. Add `opened` to the types to also
+# review PRs that are opened non-draft.
+
+name: "[Review] Claude Code"
+
+on:
+  pull_request:
+    types: [ready_for_review]
+
+permissions: {}
+
+jobs:
+  review:
+    uses: istic/shared-workflows/.github/workflows/claude-code-review.yml@c6935c6abc9817f96e08f99ea683dab4c3956ec6
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
