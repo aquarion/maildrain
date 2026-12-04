@@ -2,7 +2,8 @@
 #
 # Uses the shared istic workflow, which authenticates with workload identity
 # federation (the job's GitHub OIDC token, hence id-token: write), so no
-# Anthropic secret is needed. Draft PRs are skipped; Dependabot PRs open as
+# Anthropic secret is needed. Reviews are posted as the Claude GitHub App
+# (use_claude_app), which must be installed on the repo. Draft PRs are skipped; Dependabot PRs open as
 # non-drafts, so they aren't reviewed. Add `opened` to the types to also
 # review PRs that are opened non-draft.
 
@@ -22,3 +23,5 @@ jobs:
       pull-requests: write
       issues: read
       id-token: write
+    with:
+      use_claude_app: true
