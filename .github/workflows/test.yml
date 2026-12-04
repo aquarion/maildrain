@@ -1,5 +1,9 @@
 # Runs Python tests using pytest on push and pull requests.
-# Only triggers when Python files or dependencies change for efficiency.
+#
+# Pushes to main only run when Python files or dependencies change. Pull
+# requests always run, because "Tests passed" is a required status check on
+# main: a required check from a workflow that never starts (e.g. a
+# GitHub Actions version bump) would leave the PR stuck waiting for it.
 
 name: Tests
 
@@ -12,11 +16,6 @@ on:
       - "poetry.lock"
       - ".github/workflows/test.yml"
   pull_request:
-    paths:
-      - "**.py"
-      - "pyproject.toml"
-      - "poetry.lock"
-      - ".github/workflows/test.yml"
 
 jobs:
   test:
@@ -110,3 +109,23 @@ jobs:
 
       - name: Run mypy type check on tests
         run: poetry run mypy tests/
+
+  # Single required status check for the ruleset on main, so the matrix and
+  # job names above can change without editing the ruleset.
+  tests-passed:
+    name: Tests passed
+    if: always()
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check job results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: ${RESULTS}"
+          for r in ${RESULTS}; do
+            if [[ "$r" != "success" ]]; then
+              echo "::error::A required job did not succeed (${r})."
+              exit 1
+            fi
+          done
