@@ -20,11 +20,9 @@
 #   deploy.yml fire on the resulting push to main. The shared workflow only
 #   declares MERGE_TOKEN, so REBASE_TOKEN can't be passed under its own name.
 #
-# The job only runs when Dependabot itself pushed (github.actor). Clicking
-# "Update branch" makes you the actor and skips the merge: comment
-# "@dependabot rebase" instead. The shared workflow's wait-for-checks step
-# makes the same actor check, so loosening it here alone would merge
-# without waiting.
+# The job runs for PRs opened by Dependabot, whoever triggered the run, so
+# clicking "Update branch" still merges once checks pass. The shared
+# workflow's wait-for-checks step makes the same PR-author check.
 
 name: "[Auto] Merge Dependabot Updates"
 
@@ -36,8 +34,8 @@ permissions: {}
 
 jobs:
   automerge:
-    if: github.actor == 'dependabot[bot]'
-    uses: istic/shared-workflows/.github/workflows/auto-merge-dependabot.yml@909270647e56bb9d30a70b6ef376151b912b6cde
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    uses: istic/shared-workflows/.github/workflows/auto-merge-dependabot.yml@c6935c6abc9817f96e08f99ea683dab4c3956ec6
     permissions:
       pull-requests: write
       contents: write
