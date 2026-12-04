@@ -17,7 +17,7 @@ permissions: {}
 
 jobs:
   review:
-    uses: istic/shared-workflows/.github/workflows/claude-code-review.yml@c6935c6abc9817f96e08f99ea683dab4c3956ec6
+    uses: istic/shared-workflows/.github/workflows/claude-code-review.yml@main
     permissions:
       contents: read
       pull-requests: write
