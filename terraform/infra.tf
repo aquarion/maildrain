@@ -10,6 +10,29 @@ resource "google_artifact_registry_repository" "maildrain" {
   location      = var.region
   repository_id = "maildrain"
   format        = "DOCKER"
+
+  # Every deploy (including Dependabot merges) pushes a new image. Without a
+  # cleanup policy they accumulate forever and eventually exceed the 0.5 GB
+  # free storage tier. Keep policies take precedence over delete policies,
+  # so the most recent images always survive regardless of age.
+  cleanup_policy_dry_run = false
+
+  cleanup_policies {
+    id     = "delete-old"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "2592000s" # 30 days
+    }
+  }
+
+  cleanup_policies {
+    id     = "keep-recent"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 5
+    }
+  }
 }
 
 # ---------------------------------------------------------------------------

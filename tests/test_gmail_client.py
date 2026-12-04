@@ -71,10 +71,9 @@ class TestSecretManager:
         mock_client.add_secret_version.return_value = mock_new_version
 
         # Mock listing existing versions: one still-enabled version to clean
-        # up, one already-destroyed version, and one disabled version
-        # (e.g. scheduled for destruction under version_destroy_ttl, or a
-        # legacy manually-disabled version) — both of the latter should be
-        # left alone.
+        # up, one already-destroyed version, and one disabled version that is
+        # already scheduled for destruction under version_destroy_ttl — both
+        # of the latter should be left alone.
         mock_old_version = Mock()
         mock_old_version.name = "projects/test-project/secrets/test-secret/versions/1"
         mock_old_version.state = secretmanager.SecretVersion.State.ENABLED
@@ -90,6 +89,7 @@ class TestSecretManager:
             "projects/test-project/secrets/test-secret/versions/3"
         )
         mock_disabled_version.state = secretmanager.SecretVersion.State.DISABLED
+        mock_disabled_version.scheduled_destroy_time = Mock()
 
         # The version just created by add_secret_version() above is already
         # ENABLED by the time list_secret_versions() is called — it must be
@@ -121,6 +121,43 @@ class TestSecretManager:
         # newly-created version, even though it's also ENABLED
         mock_client.destroy_secret_version.assert_called_once_with(
             request={"name": mock_old_version.name}
+        )
+
+    @patch("maildrain.gmail_client._sm_client")
+    def test_write_token_to_secret_destroys_unscheduled_disabled_versions(
+        self, mock_sm_client: Any
+    ) -> None:
+        """Disabled versions with no scheduled destroy time are still billed.
+
+        Older code disabled old token versions instead of destroying them,
+        leaving them DISABLED with no scheduled_destroy_time indefinitely.
+        These must be destroyed, not skipped.
+        """
+        mock_client = Mock()
+        mock_sm_client.return_value = mock_client
+
+        mock_new_version = Mock()
+        mock_new_version.name = "projects/test-project/secrets/test-secret/versions/5"
+        mock_new_version.state = secretmanager.SecretVersion.State.ENABLED
+        mock_client.add_secret_version.return_value = mock_new_version
+
+        mock_legacy_disabled = Mock()
+        mock_legacy_disabled.name = (
+            "projects/test-project/secrets/test-secret/versions/1"
+        )
+        mock_legacy_disabled.state = secretmanager.SecretVersion.State.DISABLED
+        mock_legacy_disabled.scheduled_destroy_time = None
+
+        mock_client.list_secret_versions.return_value = [
+            mock_legacy_disabled,
+            mock_new_version,
+        ]
+
+        with patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}):
+            _write_token_to_secret("test-secret", '{"token": "updated_token"}')
+
+        mock_client.destroy_secret_version.assert_called_once_with(
+            request={"name": mock_legacy_disabled.name}
         )
 
     @patch("maildrain.gmail_client._sm_client")

@@ -56,7 +56,7 @@ def _read_token_from_secret(secret_name: str) -> str | None:
 def _write_token_to_secret(secret_name: str, token_json: str) -> None:
     """
     Add a new version of the token secret in Secret Manager, then destroy all
-    other non-destroyed versions.
+    other versions that aren't already destroyed or scheduled for destruction.
 
     Secret Manager bills for storage of every version that isn't DESTROYED —
     disabling a version does not stop it from being billed. Versions must be
@@ -79,10 +79,18 @@ def _write_token_to_secret(secret_name: str, token_json: str) -> None:
     for version in client.list_secret_versions(request={"parent": parent}):
         if version.name == new_version.name:
             continue
-        if version.state != secretmanager.SecretVersion.State.ENABLED:
-            # Already destroyed, or disabled and scheduled for destruction
-            # under version_destroy_ttl — destroying it again raises
-            # FAILED_PRECONDITION.
+        state = version.state
+        if state == secretmanager.SecretVersion.State.DESTROYED:
+            continue
+        if (
+            state == secretmanager.SecretVersion.State.DISABLED
+            and version.scheduled_destroy_time
+        ):
+            # Already scheduled for destruction under version_destroy_ttl —
+            # destroying it again raises FAILED_PRECONDITION. Disabled
+            # versions with no scheduled destroy time (e.g. left behind by
+            # older code that only disabled them) are still billed, so they
+            # fall through and get destroyed.
             continue
         try:
             client.destroy_secret_version(request={"name": version.name})
