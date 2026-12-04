@@ -14,8 +14,13 @@
 # out or executes the PR's own code. The reusable workflow is pinned to a
 # commit rather than @main since this trigger grants elevated access.
 #
-# Optional secret (Settings > Secrets and variables > Actions > Secrets):
-#   MERGE_TOKEN — PAT used to merge. Falls back to github.token if not set.
+# Secret (Settings > Secrets and variables > Actions > Secrets):
+#   REBASE_TOKEN — PAT passed to the shared workflow as its MERGE_TOKEN.
+#   Needed because fastify/github-action-merge-dependabot approves the PR
+#   before merging, and github.token is refused with "GitHub Actions is not
+#   permitted to approve pull requests". A PAT pushing the merge also lets
+#   deploy.yml fire on the resulting push to main. The shared workflow only
+#   declares MERGE_TOKEN, so REBASE_TOKEN can't be passed under its own name.
 
 name: "[Auto] Merge Dependabot Updates"
 
@@ -33,4 +38,4 @@ jobs:
       pull-requests: write
       contents: write
     secrets:
-      MERGE_TOKEN: ${{ secrets.MERGE_TOKEN }}
+      MERGE_TOKEN: ${{ secrets.REBASE_TOKEN }}
