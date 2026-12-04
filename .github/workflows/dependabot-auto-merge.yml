@@ -10,7 +10,8 @@
 # Runs triggered by Dependabot on pull_request start with a read-only
 # GITHUB_TOKEN, but the permissions block below raises it, and they read
 # secrets from the *Dependabot* secrets store rather than the Actions one.
-# The reusable workflow is pinned to a commit rather than @main.
+# The reusable workflow tracks istic/shared-workflows@main, so
+# fixes there apply here without a repin.
 #
 # Secret (Settings > Secrets and variables > Dependabot):
 #   REBASE_TOKEN — PAT passed to the shared workflow as its MERGE_TOKEN.
@@ -35,7 +36,7 @@ permissions: {}
 jobs:
   automerge:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
-    uses: istic/shared-workflows/.github/workflows/auto-merge-dependabot.yml@c6935c6abc9817f96e08f99ea683dab4c3956ec6
+    uses: istic/shared-workflows/.github/workflows/auto-merge-dependabot.yml@main
     permissions:
       pull-requests: write
       contents: write
