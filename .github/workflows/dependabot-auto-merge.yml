@@ -5,27 +5,31 @@
 # dependabot[bot] after tests.yml goes green. deploy.yml already redeploys
 # on push to main, so a merge here is effectively the release.
 #
-# Uses pull_request_target rather than pull_request: GitHub forces a
-# read-only GITHUB_TOKEN with no secrets access on pull_request workflows
-# triggered by Dependabot (treated like a fork PR), so a plain pull_request
-# trigger here would run but fail at the merge step. pull_request_target
-# runs with the base repo's token/secrets instead - safe here since the
-# called workflow only inspects/merges the PR via the API and never checks
-# out or executes the PR's own code. The reusable workflow is pinned to a
-# commit rather than @main since this trigger grants elevated access.
+# Uses pull_request, not pull_request_target: GitHub blocks
+# pull_request_target on public repos by default (enforced from Dec 2026).
+# Runs triggered by Dependabot on pull_request start with a read-only
+# GITHUB_TOKEN, but the permissions block below raises it, and they read
+# secrets from the *Dependabot* secrets store rather than the Actions one.
+# The reusable workflow is pinned to a commit rather than @main.
 #
-# Secret (Settings > Secrets and variables > Actions > Secrets):
+# Secret (Settings > Secrets and variables > Dependabot):
 #   REBASE_TOKEN — PAT passed to the shared workflow as its MERGE_TOKEN.
 #   Needed because fastify/github-action-merge-dependabot approves the PR
 #   before merging, and github.token is refused with "GitHub Actions is not
 #   permitted to approve pull requests". A PAT pushing the merge also lets
 #   deploy.yml fire on the resulting push to main. The shared workflow only
 #   declares MERGE_TOKEN, so REBASE_TOKEN can't be passed under its own name.
+#
+# The job only runs when Dependabot itself pushed (github.actor). Clicking
+# "Update branch" makes you the actor and skips the merge: comment
+# "@dependabot rebase" instead. The shared workflow's wait-for-checks step
+# makes the same actor check, so loosening it here alone would merge
+# without waiting.
 
 name: "[Auto] Merge Dependabot Updates"
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
 
 permissions: {}
