@@ -676,14 +676,14 @@ grpc = ["grpcio (>=1.38.0,<2.0.0) ; python_version < \"3.14\"", "grpcio (>=1.75.
 
 [[package]]
 name = "google-cloud-logging"
-version = "3.17.1"
+version = "3.17.3"
 description = "Google Cloud Logging API client library"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "google_cloud_logging-3.17.1-py3-none-any.whl", hash = "sha256:c347426cc8aea05ad5f6fc12ebd013329c3387c378f4669a8e53e1b44f998981"},
-    {file = "google_cloud_logging-3.17.1.tar.gz", hash = "sha256:24af44573642b4c3f0154d34511ddac89589824ee802ee743464022845322327"},
+    {file = "google_cloud_logging-3.17.3-py3-none-any.whl", hash = "sha256:9c7cf3efa3c9edb5512c106c75852e4259495e6ac6ce00a9c69fd7f9af1c92c7"},
+    {file = "google_cloud_logging-3.17.3.tar.gz", hash = "sha256:94039290d3922709c6ca219279c05e8c1bb0b1fa7f509c9f021cd8abd5dc8c44"},
 ]
 
 [package.dependencies]
